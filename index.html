@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CK Competitive Intelligence Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300&family=Jost:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap');
+
+:root {
+  --plum:   #3D1428;
+  --mauve:  #6B2D4A;
+  --deep:   #C45C74;
+  --rose:   #E8889A;
+  --blush:  #F2C4CE;
+  --petal:  #FAE8ED;
+  --cream:  #FDF6F0;
+  --soft:   #F7D6DE;
+  --mgray:  #C4A0AC;
+  --dgray:  #7A5560;
+  --peach:  #E8B48A;
+  --lilac:  #A08AAA;
+  --mint:   #7D9E8C;
+  --panel:  rgba(255,255,255,0.04);
+  --border: rgba(242,196,206,0.18);
+}
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+
+body {
+  font-family: 'Jost', sans-serif;
+  background: linear-gradient(160deg, #2A0E1C 0%, #3D1428 50%, #2A0E1C 100%);
+  color: var(--cream);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ── HEADER ── */
+.header {
+  background: linear-gradient(135deg, #3D1428 0%, #6B2D4A 100%);
+  border-bottom: 2px solid var(--blush);
+  padding: 18px 32px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  position: relative;
+  overflow: hidden;
+}
+.header::before {
+  content:'';position:absolute;top:-60px;right:-60px;width:220px;height:220px;
+  border-radius:50%;background:radial-gradient(circle,rgba(242,196,206,0.12) 0%,transparent 70%);
+}
+.header-left {}
+.header-title {
+  font-family:'Cormorant Garamond',serif;
+  font-size:24px;font-weight:300;
+  letter-spacing:0.05em;color:var(--cream);
+}
+.header-sub {
+  font-size:10px;color:var(--blush);letter-spacing:0.18em;
+  text-transform:uppercase;margin-top:3px;font-weight:500;
+}
+.header-right {
+  display:flex;align-items:center;gap:24px;
+}
+.header-meta {
+  text-align:right;font-size:10px;color:var(--mgray);
+  font-family:'Cormorant Garamond',serif;font-style:italic;line-height:1.7;
+}
+
+/* ── FILTER BAR ── */
+.filter-bar {
+  background:rgba(255,255,255,0.03);
+  border-bottom:1px solid var(--border);
+  padding:10px 32px;
+  display:flex;align-items:center;gap:24px;flex-wrap:wrap;
+}
+.filter-label {
+  font-size:9.5px;color:var(--mgray);
+  text-transform:uppercase;letter-spacing:0.12em;font-weight:600;
+}
+.filter-chips {display:flex;gap:8px;flex-wrap:wrap;}
+.chip {
+  padding:5px 14px;border-radius:20px;
+  font-size:10px;font-weight:500;cursor:pointer;
+  border:1px solid rgba(242,196,206,0.2);
+  background:rgba(242,196,206,0.05);
+  color:var(--mgray);transition:all 0.2s;
+  font-family:'Jost',sans-serif;
+}
+.chip:hover{background:rgba(242,196,206,0.12);color:var(--cream);}
+.chip.active{background:var(--deep);border-color:var(--deep);color:white;}
+.chip.all.active{background:var(--mauve);border-color:var(--blush);}
+
+.filter-divider{width:1px;height:20px;background:var(--border);}
+
+/* ── MAIN GRID ── */
+.main {padding:24px 32px;display:flex;flex-direction:column;gap:20px;}
+
+.row{display:grid;gap:18px;}
+.row-4{grid-template-columns:repeat(4,1fr);}
+.row-3{grid-template-columns:repeat(3,1fr);}
+.row-2{grid-template-columns:1.1fr 0.9fr;}
+.row-2b{grid-template-columns:1fr 1fr;}
+
+/* ── PANEL ── */
+.panel {
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:12px;overflow:hidden;
+  animation:fadeUp 0.5s ease both;
+}
+.panel-header {
+  background:linear-gradient(90deg,rgba(242,196,206,0.1),transparent);
+  border-bottom:1px solid var(--border);
+  padding:10px 16px;
+  display:flex;justify-content:space-between;align-items:center;
+}
+.panel-title {
+  font-family:'Cormorant Garamond',serif;
+  font-size:13px;font-weight:600;color:var(--blush);letter-spacing:0.05em;
+}
+.panel-tag {
+  font-family:'DM Mono',monospace;font-size:8px;color:var(--mgray);
+  letter-spacing:0.1em;background:rgba(242,196,206,0.08);
+  padding:2px 8px;border-radius:20px;border:1px solid rgba(242,196,206,0.15);
+}
+.panel-body{padding:16px;}
+
+/* ── KPI CARDS ── */
+.kpi {
+  padding:16px;text-align:center;cursor:default;
+  transition:background 0.2s;
+}
+.kpi:hover{background:rgba(242,196,206,0.06);}
+.kpi-val {
+  font-family:'Cormorant Garamond',serif;font-size:28px;
+  font-weight:300;color:var(--blush);line-height:1;
+}
+.kpi-val.up{color:#9DDDB8;}
+.kpi-val.down{color:#F4A0B0;}
+.kpi-label{font-size:8.5px;color:var(--mgray);text-transform:uppercase;letter-spacing:0.12em;margin-top:5px;}
+.kpi-sub{font-size:9px;color:var(--dgray);margin-top:3px;}
+
+/* ── CHART CONTAINERS ── */
+.chart-wrap{position:relative;width:100%;}
+.chart-wrap canvas{max-height:220px;}
+.chart-wrap-tall canvas{max-height:260px;}
+
+/* ── TOOLTIP ── */
+.tt {
+  position:fixed;background:rgba(61,20,40,0.97);
+  border:1px solid var(--blush);border-radius:8px;
+  padding:10px 14px;font-size:10.5px;line-height:1.7;
+  pointer-events:none;opacity:0;transition:opacity 0.15s;
+  z-index:9999;max-width:200px;backdrop-filter:blur(8px);
+  box-shadow:0 8px 32px rgba(0,0,0,0.5);
+}
+.tt.show{opacity:1;}
+.tt-title{font-weight:600;color:var(--blush);margin-bottom:4px;font-size:11px;}
+.tt-row{display:flex;justify-content:space-between;gap:16px;color:var(--cream);}
+.tt-key{color:var(--mgray);}
+
+/* ── TABLE ── */
+.data-table{width:100%;border-collapse:collapse;font-size:10px;}
+.data-table th {
+  padding:6px 10px;text-align:center;font-size:8.5px;
+  font-weight:600;color:var(--mgray);letter-spacing:0.08em;
+  text-transform:uppercase;border-bottom:1px solid var(--border);
+}
+.data-table th:first-child{text-align:left;}
+.data-table td {
+  padding:7px 10px;text-align:center;
+  border-bottom:1px solid rgba(242,196,206,0.06);
+  font-family:'DM Mono',monospace;font-size:10px;
+  transition:background 0.15s;
+}
+.data-table td:first-child{text-align:left;font-family:'Jost',sans-serif;font-weight:500;font-size:10.5px;color:var(--cream);}
+.data-table tr:hover td{background:rgba(242,196,206,0.05);}
+.s5{background:rgba(125,158,140,0.5);color:#B8DDCA;border-radius:4px;font-weight:600;}
+.s4{background:rgba(125,158,140,0.25);color:#C8E8D8;}
+.s3{background:rgba(212,160,168,0.25);color:var(--blush);}
+.s2{background:rgba(196,92,116,0.2);color:#F4A0B0;}
+.s1{background:rgba(196,92,116,0.4);color:#FF8898;font-weight:600;}
+.data-table tfoot td{font-weight:700;font-size:11px;color:var(--blush);background:rgba(242,196,206,0.07);border-top:1px solid rgba(242,196,206,0.2);font-family:'Jost',sans-serif;}
+
+/* ── CHANNEL MATRIX ── */
+.ch-grid{display:grid;grid-template-columns:110px repeat(4,1fr);gap:5px;}
+.ch-head{font-size:8.5px;color:var(--mgray);text-align:center;font-weight:600;text-transform:uppercase;letter-spacing:0.07em;padding:3px 0;}
+.ch-lbl{font-size:10px;color:var(--cream);font-weight:500;display:flex;align-items:center;}
+.ch-cell{border-radius:6px;height:26px;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:600;font-family:'DM Mono',monospace;cursor:default;transition:transform 0.15s;}
+.ch-cell:hover{transform:scale(1.08);}
+.c5{background:rgba(125,158,140,0.55);color:#B8DDCA;}
+.c4{background:rgba(125,158,140,0.28);color:#C8E8D8;}
+.c3{background:rgba(212,160,168,0.28);color:var(--blush);}
+.c2{background:rgba(196,92,116,0.2);color:#F4A0B0;}
+.c1{background:rgba(253,246,240,0.05);color:var(--mgray);}
+
+/* ── GAP ITEMS ── */
+.gap-list{display:flex;flex-direction:column;gap:8px;}
+.gap-item{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:8px;background:rgba(255,255,255,0.02);border-left:3px solid transparent;cursor:default;transition:background 0.2s;}
+.gap-item:hover{background:rgba(242,196,206,0.06);}
+.gap-item.gap-r{border-left-color:var(--deep);}
+.gap-item.gap-a{border-left-color:var(--peach);}
+.gap-item.gap-g{border-left-color:var(--mint);}
+.gap-icon{font-size:14px;flex-shrink:0;}
+.gap-title{font-size:11px;font-weight:600;color:var(--cream);margin-bottom:2px;}
+.gap-desc{font-size:10px;color:var(--mgray);line-height:1.5;}
+
+/* ── SKU TABLE ── */
+.sku-table{width:100%;border-collapse:collapse;font-size:10px;}
+.sku-table th{padding:6px 8px;font-size:8.5px;font-weight:600;color:var(--mgray);letter-spacing:0.07em;text-transform:uppercase;border-bottom:1px solid var(--border);text-align:left;}
+.sku-table td{padding:6px 8px;border-bottom:1px solid rgba(242,196,206,0.05);font-size:10px;color:var(--cream);transition:background 0.15s;}
+.sku-table tr:hover td{background:rgba(242,196,206,0.05);}
+.brand-pill{display:inline-block;padding:2px 8px;border-radius:10px;font-size:8.5px;font-weight:600;font-family:'DM Mono',monospace;}
+.pill-ck{background:rgba(232,136,154,0.2);color:#E8889A;border:1px solid rgba(232,136,154,0.3);}
+.pill-rl{background:rgba(196,92,116,0.2);color:#C45C74;border:1px solid rgba(196,92,116,0.3);}
+.pill-mk{background:rgba(232,180,138,0.2);color:#E8B48A;border:1px solid rgba(232,180,138,0.3);}
+.pill-hb{background:rgba(160,138,170,0.2);color:#A08AAA;border:1px solid rgba(160,138,170,0.3);}
+.price-badge{font-family:'DM Mono',monospace;font-size:10px;color:var(--blush);font-weight:500;}
+.tier-entry{color:#C8E8D8;font-size:9px;}
+.tier-mid{color:var(--blush);font-size:9px;}
+.tier-prem{color:#F4A0B0;font-size:9px;}
+
+/* ── FOOTER ── */
+.footer{background:rgba(242,196,206,0.04);border-top:1px solid var(--border);padding:12px 32px;display:flex;justify-content:space-between;align-items:center;font-size:10px;color:var(--mgray);}
+.footer b{color:var(--blush);}
+
+/* ── BRAND DOT ── */
+.brand-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:middle;}
+
+/* ── LEGEND ── */
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;}
+.legend-item{display:flex;align-items:center;gap:5px;font-size:9.5px;color:var(--mgray);}
+.legend-dot{width:10px;height:10px;border-radius:50%;}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px);}to{opacity:1;transform:translateY(0);}}
+.panel:nth-child(1){animation-delay:.04s;}
+.panel:nth-child(2){animation-delay:.1s;}
+.panel:nth-child(3){animation-delay:.16s;}
+.panel:nth-child(4){animation-delay:.22s;}
+
+/* NO DATA STATE */
+.no-data{display:flex;align-items:center;justify-content:center;height:180px;color:var(--mgray);font-size:12px;font-style:italic;}
+</style>
+</head>
+<body>
+
+<!-- TOOLTIP -->
+<div class="tt" id="tooltip">
+  <div class="tt-title" id="tt-title"></div>
+  <div id="tt-body"></div>
+</div>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-left">
+    <div class="header-title">Competitive Product Intelligence</div>
+    <div class="header-sub">Calvin Klein · Ralph Lauren · Michael Kors · Hugo Boss · Fragrance Segment</div>
+  </div>
+  <div class="header-right">
+    <div class="header-meta">Arya Sinha &nbsp;·&nbsp; 2026<br>16 SKUs &nbsp;·&nbsp; 4 Brands</div>
+  </div>
+</div>
+
+<!-- FILTER BAR -->
+<div class="filter-bar">
+  <span class="filter-label">Filter by Brand</span>
+  <div class="filter-chips" id="brand-filters">
+    <div class="chip all active" data-brand="all">All Brands</div>
+    <div class="chip" data-brand="Calvin Klein" style="--c:#E8889A">Calvin Klein</div>
+    <div class="chip" data-brand="Ralph Lauren" style="--c:#C45C74">Ralph Lauren</div>
+    <div class="chip" data-brand="Michael Kors" style="--c:#E8B48A">Michael Kors</div>
+    <div class="chip" data-brand="Hugo Boss" style="--c:#A08AAA">Hugo Boss</div>
+  </div>
+  <div class="filter-divider"></div>
+  <span class="filter-label">Price Tier</span>
+  <div class="filter-chips" id="tier-filters">
+    <div class="chip all active" data-tier="all">All Tiers</div>
+    <div class="chip" data-tier="Entry">Entry (&lt;$70)</div>
+    <div class="chip" data-tier="Mid">Mid ($70–$95)</div>
+    <div class="chip" data-tier="Premium">Premium ($95+)</div>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- ROW 1: KPIs -->
+  <div class="row row-4">
+    <div class="panel" style="animation-delay:.02s">
+      <div class="panel-header"><span class="panel-title">CK Avg Price</span><span class="panel-tag">KPI</span></div>
+      <div class="kpi"><div class="kpi-val" id="kpi-ck-price">$84</div><div class="kpi-label">Calvin Klein</div><div class="kpi-sub">Category avg: $86</div></div>
+    </div>
+    <div class="panel" style="animation-delay:.06s">
+      <div class="panel-header"><span class="panel-title">CK Weighted Score</span><span class="panel-tag">KPI</span></div>
+      <div class="kpi"><div class="kpi-val down" id="kpi-ck-score">3.50</div><div class="kpi-label">vs. Best-in-class 3.85</div><div class="kpi-sub">Gap: −0.35 pts</div></div>
+    </div>
+    <div class="panel" style="animation-delay:.10s">
+      <div class="panel-header"><span class="panel-title">Total SKUs Tracked</span><span class="panel-tag">KPI</span></div>
+      <div class="kpi"><div class="kpi-val" id="kpi-skus">16</div><div class="kpi-label">Across 4 Brands</div><div class="kpi-sub">4 SKUs per brand</div></div>
+    </div>
+    <div class="panel" style="animation-delay:.14s">
+      <div class="panel-header"><span class="panel-title">CK Price Range</span><span class="panel-tag">KPI</span></div>
+      <div class="kpi"><div class="kpi-val">$53</div><div class="kpi-label">$62 → $115</div><div class="kpi-sub">Widest range in category</div></div>
+    </div>
+  </div>
+
+  <!-- ROW 2: Bar Chart + Scatter -->
+  <div class="row row-2">
+
+    <!-- Avg Price Bar -->
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">View 1 · Average Retail Price by Brand</span>
+        <span class="panel-tag">BAR CHART</span>
+      </div>
+      <div class="panel-body">
+        <div class="chart-wrap"><canvas id="priceChart"></canvas></div>
+        <div class="legend">
+          <div class="legend-item"><div class="legend-dot" style="background:#E8889A"></div>Calvin Klein</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#C45C74"></div>Ralph Lauren</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#E8B48A"></div>Michael Kors</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#A08AAA"></div>Hugo Boss</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Price Range Chart -->
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">View 2 · Price Range by Brand</span>
+        <span class="panel-tag">RANGE CHART</span>
+      </div>
+      <div class="panel-body">
+        <div class="chart-wrap"><canvas id="rangeChart"></canvas></div>
+        <div style="margin-top:10px;font-size:9.5px;color:var(--mgray);line-height:1.6;">
+          Shows min → max retail price per brand. CK has the widest spread — signaling both accessible and premium positioning.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ROW 3: Scoring Heatmap + Channel Matrix -->
+  <div class="row row-2b">
+
+    <!-- Scoring Heatmap -->
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">View 3 · Competitive Scoring Matrix</span>
+        <span class="panel-tag">HEATMAP · 1–5 SCALE</span>
+      </div>
+      <div class="panel-body">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Dimension</th><th>Wt.</th>
+              <th style="color:#E8889A">CK</th>
+              <th style="color:#C45C74">RL</th>
+              <th style="color:#E8B48A">MK</th>
+              <th style="color:#A08AAA">HB</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Price Accessibility</td><td>20%</td><td class="s4">4</td><td class="s2">2</td><td class="s3">3</td><td class="s3">3</td></tr>
+            <tr><td>Product Line Breadth</td><td>15%</td><td class="s3">3</td><td class="s5">5</td><td class="s4">4</td><td class="s4">4</td></tr>
+            <tr><td>Digital-First Presence</td><td>20%</td><td class="s4">4</td><td class="s3">3</td><td class="s4">4</td><td class="s3">3</td></tr>
+            <tr><td>Target Segment Clarity</td><td>20%</td><td class="s3">3</td><td class="s4">4</td><td class="s4">4</td><td class="s4">4</td></tr>
+            <tr><td>Channel Reach</td><td>15%</td><td class="s4">4</td><td class="s4">4</td><td class="s5">5</td><td class="s3">3</td></tr>
+            <tr><td>Messaging Strength</td><td>10%</td><td class="s3">3</td><td class="s5">5</td><td class="s3">3</td><td class="s4">4</td></tr>
+          </tbody>
+          <tfoot>
+            <tr><td colspan="2">Weighted Score</td><td>3.50</td><td>3.75</td><td>3.85</td><td>3.45</td></tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+
+    <!-- Channel Matrix -->
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">View 4 · Channel Presence Matrix</span>
+        <span class="panel-tag">HEATMAP</span>
+      </div>
+      <div class="panel-body">
+        <div class="ch-grid">
+          <div class="ch-head"></div>
+          <div class="ch-head" style="color:#E8889A">CK</div>
+          <div class="ch-head" style="color:#C45C74">RL</div>
+          <div class="ch-head" style="color:#E8B48A">MK</div>
+          <div class="ch-head" style="color:#A08AAA">HB</div>
+          <div class="ch-lbl">DTC Website</div>
+          <div class="ch-cell c4">4</div><div class="ch-cell c5">5</div><div class="ch-cell c4">4</div><div class="ch-cell c4">4</div>
+          <div class="ch-lbl">Sephora</div>
+          <div class="ch-cell c3">3</div><div class="ch-cell c3">3</div><div class="ch-cell c5">5</div><div class="ch-cell c4">4</div>
+          <div class="ch-lbl">Nordstrom</div>
+          <div class="ch-cell c4">4</div><div class="ch-cell c5">5</div><div class="ch-cell c4">4</div><div class="ch-cell c3">3</div>
+          <div class="ch-lbl">Dept Stores</div>
+          <div class="ch-cell c5">5</div><div class="ch-cell c4">4</div><div class="ch-cell c5">5</div><div class="ch-cell c3">3</div>
+          <div class="ch-lbl">Social / Insta</div>
+          <div class="ch-cell c4">4</div><div class="ch-cell c3">3</div><div class="ch-cell c5">5</div><div class="ch-cell c3">3</div>
+        </div>
+        <div style="margin-top:12px;font-size:9.5px;color:var(--mgray);line-height:1.6;">
+          MK dominates Sephora (5) and Social (5) — CK's biggest channel gaps. RL owns Nordstrom. CK leads only on dept store presence.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ROW 4: Radar + SKU Table -->
+  <div class="row row-2">
+
+    <!-- Radar Chart -->
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">View 5 · Brand Strength Radar</span>
+        <span class="panel-tag">RADAR CHART</span>
+      </div>
+      <div class="panel-body">
+        <div class="chart-wrap chart-wrap-tall" style="max-width:380px;margin:0 auto;">
+          <canvas id="radarChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- SKU Table -->
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">View 6 · SKU-Level Data</span>
+        <span class="panel-tag">DATA TABLE · FILTERABLE</span>
+      </div>
+      <div class="panel-body" style="max-height:310px;overflow-y:auto;padding-right:4px;">
+        <table class="sku-table">
+          <thead>
+            <tr><th>Brand</th><th>Product</th><th>Price</th><th>Tier</th><th>Channel</th><th>Segment</th></tr>
+          </thead>
+          <tbody id="sku-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ROW 5: Gap Analysis -->
+  <div class="row" style="grid-template-columns:1fr;">
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">Strategic Gap Analysis & Recommendations</span>
+        <span class="panel-tag">INSIGHTS</span>
+      </div>
+      <div class="panel-body">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div class="gap-list">
+            <div class="gap-item gap-r">
+              <div class="gap-icon">🌸</div>
+              <div><div class="gap-title">No premium anchor SKU</div>
+              <div class="gap-desc">CK tops out at ~$115 while RL exceeds $100+ with luxury-positioned lines. Introduce a $120–$140 collection to cap the range and elevate brand perception.</div></div>
+            </div>
+            <div class="gap-item gap-r">
+              <div class="gap-icon">🌸</div>
+              <div><div class="gap-title">Sephora shelf gap vs. Michael Kors</div>
+              <div class="gap-desc">MK scores 5 on Sephora; CK sits at 3. Sephora shoppers browse and discover — this is where new customers are being lost to MK.</div></div>
+            </div>
+            <div class="gap-item gap-a">
+              <div class="gap-icon">🌼</div>
+              <div><div class="gap-title">Messaging strength trails Ralph Lauren</div>
+              <div class="gap-desc">RL's heritage storytelling (score 5) far outpaces CK (3). CK One's 30-year legacy is underutilized — anniversary nostalgia campaign opportunity.</div></div>
+            </div>
+          </div>
+          <div class="gap-list">
+            <div class="gap-item gap-a">
+              <div class="gap-icon">🌼</div>
+              <div><div class="gap-title">Segment clarity gap vs. RL, MK, HB</div>
+              <div class="gap-desc">CK scores 3 on segment clarity while 3 of 4 competitors score 4. The brand tries to appeal to everyone — tighter targeting would improve conversion.</div></div>
+            </div>
+            <div class="gap-item gap-g">
+              <div class="gap-icon">🌿</div>
+              <div><div class="gap-title">Price accessibility is a real moat</div>
+              <div class="gap-desc">CK leads the category on affordability (score 4 vs. avg 3). Protect $69–$89 hero SKUs as the entry point — don't over-premiumize the base.</div></div>
+            </div>
+            <div class="gap-item gap-g">
+              <div class="gap-icon">🌿</div>
+              <div><div class="gap-title">Unisex positioning is differentiated</div>
+              <div class="gap-desc">CK Be and CK One are unique in a market trending gender-fluid. Double down on Gen Z targeting through TikTok and unisex-forward campaigns.</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /main -->
+
+<div class="footer">
+  <span>Data sourced from calvinklein.com · ralphlauren.com · michaelkors.com · hugoboss.com · sephora.com · nordstrom.com · 2026</span>
+  <span><b>Arya Sinha</b> · <a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="c9a8bbb0a8baa0a7a1a8e7f9fcf8f189aea4a8a0a5e7aaa6a4">[email&#160;protected]</a></span>
+</div>
+
+<script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script><script>
+// ── DATA ─────────────────────────────────────────────────────────────────────
+const ALL_SKUS = [
+  {brand:"Calvin Klein", product:"CK One",           price:69,  tier:"Entry",   channel:"DTC + Dept Stores",      segment:"Unisex 18–35"},
+  {brand:"Calvin Klein", product:"Eternity",          price:89,  tier:"Mid",     channel:"DTC + Dept Stores",      segment:"Women 28–45"},
+  {brand:"Calvin Klein", product:"Obsession Night",   price:115, tier:"Premium", channel:"Dept Stores + Sephora",  segment:"Women 25–40"},
+  {brand:"Calvin Klein", product:"CK Be",             price:62,  tier:"Entry",   channel:"DTC + Online",           segment:"Unisex 16–28"},
+  {brand:"Ralph Lauren",  product:"Polo Blue",         price:95,  tier:"Mid",     channel:"DTC + Nordstrom",        segment:"Men 28–50"},
+  {brand:"Ralph Lauren",  product:"Romance",           price:105, tier:"Premium", channel:"DTC + Dept Stores",      segment:"Women 30–55"},
+  {brand:"Ralph Lauren",  product:"Polo Red",          price:98,  tier:"Premium", channel:"DTC + Sephora",          segment:"Men 22–38"},
+  {brand:"Ralph Lauren",  product:"Tender Romance",    price:78,  tier:"Mid",     channel:"Sephora + Online",       segment:"Women 22–35"},
+  {brand:"Michael Kors",  product:"Sexy Amber",        price:92,  tier:"Mid",     channel:"Dept Stores + DTC",      segment:"Women 25–40"},
+  {brand:"Michael Kors",  product:"Sporty Citrus",     price:68,  tier:"Entry",   channel:"Sephora + Online",       segment:"Women 20–35"},
+  {brand:"Michael Kors",  product:"Pour Homme",        price:85,  tier:"Mid",     channel:"DTC + Macy's",           segment:"Men 25–45"},
+  {brand:"Michael Kors",  product:"Glam Jasmine",      price:96,  tier:"Premium", channel:"DTC + Nordstrom",        segment:"Women 28–45"},
+  {brand:"Hugo Boss",     product:"BOSS Bottled",      price:89,  tier:"Mid",     channel:"DTC + Dept Stores",      segment:"Men 28–50"},
+  {brand:"Hugo Boss",     product:"BOSS Alive",        price:72,  tier:"Mid",     channel:"Sephora + DTC",          segment:"Women 22–38"},
+  {brand:"Hugo Boss",     product:"Hugo Man",          price:65,  tier:"Entry",   channel:"Dept Stores",            segment:"Men 18–30"},
+  {brand:"Hugo Boss",     product:"BOSS The Scent",    price:95,  tier:"Mid",     channel:"DTC + Nordstrom",        segment:"Men 28–45"},
+];
+
+const BRAND_COLORS = {
+  "Calvin Klein": "#E8889A",
+  "Ralph Lauren": "#C45C74",
+  "Michael Kors": "#E8B48A",
+  "Hugo Boss":    "#A08AAA",
+};
+const BRAND_COLORS_BG = {
+  "Calvin Klein": "rgba(232,136,154,0.2)",
+  "Ralph Lauren": "rgba(196,92,116,0.2)",
+  "Michael Kors": "rgba(232,180,138,0.2)",
+  "Hugo Boss":    "rgba(160,138,170,0.2)",
+};
+const BRANDS = ["Calvin Klein","Ralph Lauren","Michael Kors","Hugo Boss"];
+
+let activeBrand = "all";
+let activeTier  = "all";
+let priceChart, rangeChart, radarChart;
+
+// ── FILTER LOGIC ─────────────────────────────────────────────────────────────
+function getFiltered() {
+  return ALL_SKUS.filter(s =>
+    (activeBrand === "all" || s.brand === activeBrand) &&
+    (activeTier  === "all" || s.tier  === activeTier)
+  );
+}
+
+// ── TOOLTIP ──────────────────────────────────────────────────────────────────
+const tt = document.getElementById("tooltip");
+function showTT(e, title, rows) {
+  document.getElementById("tt-title").textContent = title;
+  document.getElementById("tt-body").innerHTML = rows.map(([k,v]) =>
+    `<div class="tt-row"><span class="tt-key">${k}</span><span>${v}</span></div>`
+  ).join("");
+  tt.classList.add("show");
+  moveTT(e);
+}
+function moveTT(e) {
+  let x = e.clientX + 14, y = e.clientY + 14;
+  if (x + 220 > window.innerWidth) x = e.clientX - 224;
+  tt.style.left = x + "px"; tt.style.top = y + "px";
+}
+function hideTT() { tt.classList.remove("show"); }
+
+// ── CHART.JS DEFAULTS ────────────────────────────────────────────────────────
+Chart.defaults.color = "#C4A0AC";
+Chart.defaults.font.family = "'Jost', sans-serif";
+
+function makeGradient(ctx, color) {
+  const g = ctx.createLinearGradient(0, 0, 0, 220);
+  g.addColorStop(0, color.replace(")", ",0.85)").replace("rgb","rgba"));
+  g.addColorStop(1, color.replace(")", ",0.25)").replace("rgb","rgba"));
+  return g;
+}
+
+// ── PRICE BAR CHART ──────────────────────────────────────────────────────────
+function buildPriceChart(filtered) {
+  const visibleBrands = activeBrand === "all" ? BRANDS : [activeBrand];
+  const avgPrices = visibleBrands.map(b => {
+    const skus = filtered.filter(s => s.brand === b);
+    if (!skus.length) return 0;
+    return Math.round(skus.reduce((a,s) => a+s.price, 0) / skus.length);
+  });
+
+  const ctx = document.getElementById("priceChart").getContext("2d");
+  if (priceChart) priceChart.destroy();
+
+  priceChart = new Chart(ctx, {
+    type: "bar",
+    data: {
+      labels: visibleBrands.map(b => b.split(" ").pop()),
+      datasets: [{
+        data: avgPrices,
+        backgroundColor: visibleBrands.map(b => BRAND_COLORS_BG[b]),
+        borderColor: visibleBrands.map(b => BRAND_COLORS[b]),
+        borderWidth: 2,
+        borderRadius: 6,
+        borderSkipped: false,
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: true,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: ctx => ` $${ctx.parsed.y} avg`,
+            title: ctx => visibleBrands[ctx[0].dataIndex],
+          },
+          backgroundColor: "rgba(61,20,40,0.97)",
+          borderColor: "#F2C4CE",
+          borderWidth: 1,
+          titleColor: "#F2C4CE",
+          bodyColor: "#FDF6F0",
+          padding: 10,
+        }
+      },
+      scales: {
+        y: {
+          beginAtZero: false,
+          min: 60,
+          grid: { color: "rgba(242,196,206,0.08)" },
+          ticks: { callback: v => "$"+v }
+        },
+        x: {
+          grid: { display: false },
+        }
+      },
+      animation: { duration: 500 }
+    }
+  });
+}
+
+// ── PRICE RANGE CHART ────────────────────────────────────────────────────────
+function buildRangeChart(filtered) {
+  const visibleBrands = activeBrand === "all" ? BRANDS : [activeBrand];
+  const mins = visibleBrands.map(b => { const s = filtered.filter(x=>x.brand===b); return s.length ? Math.min(...s.map(x=>x.price)) : 0; });
+  const maxs = visibleBrands.map(b => { const s = filtered.filter(x=>x.brand===b); return s.length ? Math.max(...s.map(x=>x.price)) : 0; });
+  const ranges = visibleBrands.map((b,i) => maxs[i] - mins[i]);
+  const labels = visibleBrands.map(b => b.split(" ").pop());
+
+  const ctx = document.getElementById("rangeChart").getContext("2d");
+  if (rangeChart) rangeChart.destroy();
+
+  rangeChart = new Chart(ctx, {
+    type: "bar",
+    data: {
+      labels,
+      datasets: [
+        {
+          label: "Min Price",
+          data: mins,
+          backgroundColor: "rgba(242,196,206,0.0)",
+          borderColor: "transparent",
+          stack: "range",
+        },
+        {
+          label: "Range",
+          data: ranges,
+          backgroundColor: visibleBrands.map(b => BRAND_COLORS_BG[b]),
+          borderColor: visibleBrands.map(b => BRAND_COLORS[b]),
+          borderWidth: 2,
+          borderRadius: { topLeft:6, topRight:6 },
+          stack: "range",
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: true,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          filter: item => item.datasetIndex === 1,
+          callbacks: {
+            title: ctx => visibleBrands[ctx[0].dataIndex],
+            label: ctx => {
+              const i = ctx.dataIndex;
+              return [` Min: $${mins[i]}`, ` Max: $${maxs[i]}`, ` Spread: $${ranges[i]}`];
+            }
+          },
+          backgroundColor: "rgba(61,20,40,0.97)",
+          borderColor: "#F2C4CE",
+          borderWidth: 1,
+          titleColor: "#F2C4CE",
+          bodyColor: "#FDF6F0",
+          padding: 10,
+        }
+      },
+      scales: {
+        y: {
+          stacked: true,
+          min: 55,
+          grid: { color: "rgba(242,196,206,0.08)" },
+          ticks: { callback: v => "$"+v }
+        },
+        x: { stacked: true, grid: { display: false } }
+      },
+      animation: { duration: 500 }
+    }
+  });
+}
+
+// ── RADAR CHART ───────────────────────────────────────────────────────────────
+const RADAR_DATA = {
+  "Calvin Klein": [4,3,4,3,4,3],
+  "Ralph Lauren": [2,5,3,4,4,5],
+  "Michael Kors": [3,4,4,4,5,3],
+  "Hugo Boss":    [3,4,3,4,3,4],
+};
+const RADAR_LABELS = ["Price\nAccess","Line\nDepth","Digital\nPresence","Segment\nClarity","Channel\nReach","Messaging"];
+
+function buildRadarChart() {
+  const visibleBrands = activeBrand === "all" ? BRANDS : [activeBrand];
+  const ctx = document.getElementById("radarChart").getContext("2d");
+  if (radarChart) radarChart.destroy();
+
+  radarChart = new Chart(ctx, {
+    type: "radar",
+    data: {
+      labels: RADAR_LABELS,
+      datasets: visibleBrands.map(b => ({
+        label: b,
+        data: RADAR_DATA[b],
+        borderColor: BRAND_COLORS[b],
+        backgroundColor: BRAND_COLORS[b].replace("#","").match(/.{2}/g).map(v=>parseInt(v,16)).reduce((a,v,i)=>a+(i<3?v+",":""),"rgba(").slice(0,-1)+",0.15)",
+        borderWidth: 2,
+        pointBackgroundColor: BRAND_COLORS[b],
+        pointRadius: 3,
+        pointHoverRadius: 5,
+      }))
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: true,
+      plugins: {
+        legend: {
+          display: true,
+          position: "bottom",
+          labels: { boxWidth: 10, padding: 12, color: "#C4A0AC", font: { size: 10 } }
+        },
+        tooltip: {
+          backgroundColor: "rgba(61,20,40,0.97)",
+          borderColor: "#F2C4CE",
+          borderWidth: 1,
+          titleColor: "#F2C4CE",
+          bodyColor: "#FDF6F0",
+          padding: 10,
+        }
+      },
+      scales: {
+        r: {
+          min: 0, max: 5,
+          ticks: { stepSize: 1, display: false },
+          grid: { color: "rgba(242,196,206,0.12)" },
+          angleLines: { color: "rgba(242,196,206,0.12)" },
+          pointLabels: { color: "#C4A0AC", font: { size: 9.5 } }
+        }
+      },
+      animation: { duration: 500 }
+    }
+  });
+}
+
+// ── SKU TABLE ─────────────────────────────────────────────────────────────────
+const PILL = {
+  "Calvin Klein":"pill-ck","Ralph Lauren":"pill-rl",
+  "Michael Kors":"pill-mk","Hugo Boss":"pill-hb"
+};
+const TIER_CLASS = {"Entry":"tier-entry","Mid":"tier-mid","Premium":"tier-prem"};
+
+function buildSKUTable(filtered) {
+  const tbody = document.getElementById("sku-tbody");
+  if (!filtered.length) {
+    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--mgray);padding:20px;font-style:italic;">No SKUs match current filters</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = filtered.map(s => `
+    <tr>
+      <td><span class="brand-pill ${PILL[s.brand]}">${s.brand.split(" ").pop()}</span></td>
+      <td>${s.product}</td>
+      <td class="price-badge">$${s.price}</td>
+      <td class="${TIER_CLASS[s.tier]}">${s.tier}</td>
+      <td style="font-size:9px;color:var(--mgray);">${s.channel}</td>
+      <td style="font-size:9px;color:var(--mgray);">${s.segment}</td>
+    </tr>
+  `).join("");
+}
+
+// ── KPI UPDATE ────────────────────────────────────────────────────────────────
+function updateKPIs(filtered) {
+  const ckSkus = filtered.filter(s => s.brand === "Calvin Klein");
+  const ckAvg = ckSkus.length ? Math.round(ckSkus.reduce((a,s)=>a+s.price,0)/ckSkus.length) : "–";
+  document.getElementById("kpi-ck-price").textContent = ckSkus.length ? "$"+ckAvg : "–";
+  document.getElementById("kpi-skus").textContent = filtered.length;
+}
+
+// ── RENDER ALL ────────────────────────────────────────────────────────────────
+function renderAll() {
+  const f = getFiltered();
+  buildPriceChart(f);
+  buildRangeChart(f);
+  buildRadarChart();
+  buildSKUTable(f);
+  updateKPIs(f);
+}
+
+// ── FILTER HANDLERS ───────────────────────────────────────────────────────────
+document.getElementById("brand-filters").addEventListener("click", e => {
+  const chip = e.target.closest(".chip");
+  if (!chip) return;
+  document.querySelectorAll("#brand-filters .chip").forEach(c => c.classList.remove("active"));
+  chip.classList.add("active");
+  activeBrand = chip.dataset.brand;
+  renderAll();
+});
+
+document.getElementById("tier-filters").addEventListener("click", e => {
+  const chip = e.target.closest(".chip");
+  if (!chip) return;
+  document.querySelectorAll("#tier-filters .chip").forEach(c => c.classList.remove("active"));
+  chip.classList.add("active");
+  activeTier = chip.dataset.tier;
+  renderAll();
+});
+
+// ── INIT ─────
